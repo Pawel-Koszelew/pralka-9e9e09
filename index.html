@@ -40,6 +40,8 @@ const TEMAT = "pralka-stan-eeed88f1de8a2000";
 let s = null, pobrano = 0;
 const $ = id => document.getElementById(id);
 const hm = ts => new Date(ts * 1000).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" });
+const data = ts => { const d = new Date(ts * 1000), o = { timeZone: "Europe/Warsaw" };
+  return d.toLocaleDateString("pl-PL", { ...o, weekday: "short", day: "numeric", month: "long" }).replace(",", "") + ", " + hm(ts); };
 const trwanie = m => m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
 
 async function pobierz() {
@@ -60,13 +62,13 @@ function rysuj() {
     duzy = zostalo > 0 ? zostalo + " min" : "zaraz";
     akcent = s.etap;
     postep = Math.min(100, Math.max(0, (teraz - s.start_ts) / (s.eta_ts - s.start_ts) * 100));
-    w = [["Start", hm(s.start_ts)],
-         ["Koniec " + (s.eta_jak === "dokładne" ? "" : "ok."), hm(s.eta_ts) + (s.eta_jak === "dokładne" ? "" : " (≈)")],
+    w = [["Start", data(s.start_ts)],
+         ["Koniec " + (s.eta_jak === "dokładne" ? "" : "ok."), data(s.eta_ts) + (s.eta_jak === "dokładne" ? "" : " (≈)")],
          ["Trwa", trwanie(Math.round((teraz - s.start_ts) / 60))],
          ["Program", s.program]];
   } else if (s && s.stan === "koniec" && teraz - s.koniec_ts < 12 * 3600) {
     duzy = "Gotowe"; akcent = "Można wyjmować";
-    w = [["Start", hm(s.start_ts)], ["Koniec", hm(s.koniec_ts)], ["Trwało", trwanie(s.minelo_min)],
+    w = [["Start", data(s.start_ts)], ["Koniec", data(s.koniec_ts)], ["Trwało", trwanie(s.minelo_min)],
          ["Energia", String(s.kwh).replace(".", ",") + " kWh"], ["Program", s.program]];
   } else { duzy = "Wolna"; akcent = "Nic się nie pierze"; }
   $("duzy").textContent = duzy; $("akcent").textContent = akcent;

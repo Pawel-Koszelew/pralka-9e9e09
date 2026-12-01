@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pralka">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="ikona.png">
+<title>Pralka</title>
+<style>
+  :root { --tlo:#111; --tekst:#eee; --szary:#888; --linia:#222; --akcent:#00995F; }
+  body { font:16px -apple-system,Helvetica,sans-serif; background:var(--tlo); color:var(--tekst); margin:0;
+         padding:max(24px,env(safe-area-inset-top)) 20px 24px; }
+  main { max-width:480px; margin:0 auto; }
+  h1 { font-size:13px; letter-spacing:.12em; color:var(--szary); font-weight:500; margin:0 0 18px; }
+  .duzy { font-size:52px; font-weight:600; line-height:1.05; }
+  .akcent { font-size:20px; margin:8px 0 22px; color:var(--akcent); }
+  .pasek { height:6px; background:var(--linia); border-radius:3px; overflow:hidden; margin:-8px 0 22px; }
+  .pasek div { height:100%; background:var(--akcent); width:0; transition:width .6s; }
+  .w { display:flex; justify-content:space-between; border-top:1px solid var(--linia); padding:11px 0; color:#aaa; }
+  .w b { color:var(--tekst); font-weight:500; text-align:right; }
+  .stopka { color:#555; font-size:12px; margin-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PRALKA</h1>
+  <div class="duzy" id="duzy">…</div>
+  <div class="akcent" id="akcent"></div>
+  <div class="pasek" id="pasek" hidden><div id="postep"></div></div>
+  <div id="wiersze"></div>
+  <div class="stopka" id="stopka"></div>
+</main>
+<script>
+// Stan wysyła gniazdko Shelly (skrypt pralka.js) na temat ntfy bez powiadomień; strona czyta ostatnią wiadomość.
+const TEMAT = "pralka-stan-eeed88f1de8a2000";
+let s = null, pobrano = 0;
+const $ = id => document.getElementById(id);
+const hm = ts => new Date(ts * 1000).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" });
+const trwanie = m => m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
+
+async function pobierz() {
+  try {
+    const r = await fetch(`https://ntfy.sh/${TEMAT}/json?poll=1&since=latest`, { cache: "no-store" });
+    const linie = (await r.text()).trim().split("\n").filter(Boolean);
+    s = linie.length ? JSON.parse(JSON.parse(linie[linie.length - 1]).message) : null;
+    pobrano = Date.now();
+  } catch (e) { $("stopka").textContent = "Brak połączenia — ponawiam…"; }
+  rysuj();
+}
+
+function rysuj() {
+  const teraz = Date.now() / 1000;
+  let duzy, akcent = "", w = [], postep = null;
+  if (s && s.stan === "pranie") {
+    const zostalo = Math.max(0, Math.round((s.eta_ts - teraz) / 60));
+    duzy = zostalo > 0 ? zostalo + " min" : "zaraz";
+    akcent = s.etap;
+    postep = Math.min(100, Math.max(0, (teraz - s.start_ts) / (s.eta_ts - s.start_ts) * 100));
+    w = [["Start", hm(s.start_ts)],
+         ["Koniec " + (s.eta_jak === "dokładne" ? "" : "ok."), hm(s.eta_ts) + (s.eta_jak === "dokładne" ? "" : " (≈)")],
+         ["Trwa", trwanie(Math.round((teraz - s.start_ts) / 60))],
+         ["Program", s.program]];
+  } else if (s && s.stan === "koniec" && teraz - s.koniec_ts < 12 * 3600) {
+    duzy = "Gotowe"; akcent = "Można wyjmować";
+    w = [["Start", hm(s.start_ts)], ["Koniec", hm(s.koniec_ts)], ["Trwało", trwanie(s.minelo_min)],
+         ["Energia", String(s.kwh).replace(".", ",") + " kWh"], ["Program", s.program]];
+  } else { duzy = "Wolna"; akcent = "Nic się nie pierze"; }
+  $("duzy").textContent = duzy; $("akcent").textContent = akcent;
+  $("pasek").hidden = postep === null; if (postep !== null) $("postep").style.width = postep + "%";
+  $("wiersze").innerHTML = w.map(x => `<div class="w"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
+  if (s && s.ts) $("stopka").textContent = "Ostatni sygnał z gniazdka " + hm(s.ts) + " · etap zmienia się na bieżąco, odliczanie liczy telefon";
+}
+
+pobierz();
+setInterval(pobierz, 60000);
+setInterval(rysuj, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pobierz(); });
+</script>
+</body>
+</html>

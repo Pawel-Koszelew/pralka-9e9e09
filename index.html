@@ -223,13 +223,14 @@ function rysuj() {
     klasa = grzeje ? "e-pranie e-grzanie" : ["e-pranie", "e-plukanie", "e-wirowanie", "e-koniec"][etapNr];
     kolor = grzeje ? "var(--grzanie)" : etapNr === 1 ? "var(--woda)" : "var(--akcent)";
     czyn = s.czynnosc && s.czynnosc !== s.etap ? s.czynnosc : "";
-    w = [["Start", kiedy(s.start_ts)], ["Trwa", hmTxt(Math.round((teraz - s.start_ts) / 60))], ["Program", s.program]];
-    if (s.woda) w.push(["Woda", s.woda]);
+    // program dopiero po praniu, tylko gdy skrypt jest pewny (Pawel 2026-12-09)
+    w = [["Start", kiedy(s.start_ts)], ["Trwa", hmTxt(Math.round((teraz - s.start_ts) / 60))]];
   } else if (s && s.stan === "koniec" && teraz - s.koniec_ts < 12 * 3600) {
     klasa = "e-koniec"; duzy = "Gotowe"; pod = `skończyło się <b>${hm(s.koniec_ts)}</b> · można wyjmować`;
     postep = 1; etapNr = 3; kolor = "var(--akcent)";
     w = [["Start", kiedy(s.start_ts)], ["Koniec", kiedy(s.koniec_ts)], ["Trwało", hmTxt(s.minelo_min)],
-         ["Energia", String(s.kwh).replace(".", ",") + " kWh"], ["Program", s.program]];
+         ["Energia", String(s.kwh).replace(".", ",") + " kWh"]];
+    if (s.program) w.push(["Program", s.program]);
   } else { duzy = "Wolna"; pod = "nic się nie pierze"; }
 
   app.className = klasa + (s && s.stan === "pranie" ? " zywa" : "");

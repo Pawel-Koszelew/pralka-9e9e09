@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" href="ikona.png?v=2">
 <title>Pralka</title>
 <style>
+  /* zoom zablokowany (iPhone) */ html,body,*{touch-action:manipulation}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   :root {
     --tlo:#0b0f14; --karta:#131a22; --linia:#1f2a36; --tekst:#eef3f8; --szary:#7d8b99; --ciemny:#4a5664;
     --akcent:#00c27a; --woda:#3aa0ff; --grzanie:#ff8a3d; --kolor:var(--akcent);
@@ -267,6 +268,9 @@ pobierz();
 setInterval(pobierz, 60000);
 setInterval(rysuj, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pobierz(); });
+
+// zoom zablokowany na twardo (pinch + double-tap)
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 </script>
 </body>
 </html>

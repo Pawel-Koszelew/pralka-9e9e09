@@ -12,6 +12,9 @@
 <link rel="icon" type="image/png" href="ikona.png?v=2">
 <title>Pralka</title>
 <style>
+/* tylko telefon: nic nie wystaje poza szerokość (inaczej iOS daje oddalać) */
+html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}body{overflow-x:clip}
+
   /* zoom zablokowany (iPhone) */ html,body,*{touch-action:manipulation}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   :root {
     --tlo:#0b0f14; --karta:#131a22; --linia:#1f2a36; --tekst:#eef3f8; --szary:#7d8b99; --ciemny:#4a5664;
@@ -270,7 +273,12 @@ setInterval(rysuj, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pobierz(); });
 
 // zoom zablokowany na twardo (pinch + double-tap)
-['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+// bez zoomu na telefonie: szczypanie (gesture* + 2 palce), podwójne stuknięcie (touchend < 350 ms), dblclick
+['gesturestart','gesturechange','gestureend'].forEach(t=>{document.addEventListener(t,e=>e.preventDefault(),{passive:false});window.addEventListener(t,e=>e.preventDefault(),{passive:false})});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+let ostT=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-ostT<350&&!(e.target.closest&&e.target.closest('input,select,textarea')))e.preventDefault();ostT=t},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 </script>
 </body>
 </html>
